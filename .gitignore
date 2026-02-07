@@ -1,4 +1,4 @@
 venv/
 __pycache__/
 .env
-github_token
+github_token.txt
