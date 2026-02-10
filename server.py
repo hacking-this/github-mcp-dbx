@@ -90,12 +90,30 @@ def pull_repo(repo: str):
     return {"status": "pulled", "output": output}
 
 @app.post("/commit_and_push")
-def commit_and_push(repo: str, message: str, branch: str = "main"):
-    if branch == "main":
-        raise HTTPException(status_code=403, detail="Direct push to main is blocked")
+def commit_and_push(repo: str, message: str, branch: str = "bot/update"):
+    repo_path = os.path.join(BASE_REPO_DIR, repo)
 
+    if not os.path.exists(repo_path):
+        raise HTTPException(status_code=404, detail="Repo not cloned")
+
+    # create / switch branch
+    run_cmd(f"git checkout -B {branch}", cwd=repo_path)
+
+    # check if anything changed
+    status = run_cmd("git status --porcelain", cwd=repo_path)
+    if not status.strip():
+        return {"status": "no_changes"}
 
     run_cmd("git add .", cwd=repo_path)
+    run_cmd(f'git commit -m "{message}"', cwd=repo_path)
+    output = run_cmd(f"git push -u origin {branch}", cwd=repo_path)
+
+    return {
+        "status": "pushed",
+        "branch": branch,
+        "output": output
+    }
+
 
     # commit may fail if nothing changed
     status = run_cmd("git status --porcelain", cwd=repo_path)
